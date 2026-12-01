@@ -45,34 +45,9 @@ innocent people to save more?"
 Reuters/CNN, 5–6 Jan 2003; 9/11 Commission Report, ch. 1; ARD, *Terror – Ihr Urteil*, 17 Oct 2016;
 O. Lepsius, German Law Journal 7 (2006).
 
-## 2. The Mignonette, 1884
+## 2. (withdrawn) The Mignonette, 1884
 
-**Question:** Can killing one person ever be justified to save the others?
-
-**Case:** In July 1884 the yacht *Mignonette* sank in the South Atlantic on its way to Australia. Four men
-got into a 13-foot dinghy with two tins of turnips and no water. After about nineteen days, the captain,
-Tom Dudley, killed the 17-year-old cabin boy, Richard Parker, who was already very ill, and the three
-survivors lived on his body until a ship picked them up days later. Back in England they told the truth,
-believing the "custom of the sea" protected them. They were tried for murder; the court ruled that
-necessity is no defence to murder (R v Dudley and Stephens, 1884) and sentenced them to death. Public
-sympathy was such that the sentence was cut to six months. It is still the law across the common-law
-world.
-
-**For necessity:** all four would have died; Parker was dying; no law can demand that people choose death.
-**Against:** who chooses, and why always the weakest; a law that allows it can't be limited; the court's
-point that the law must set a standard even if it can't be met.
-
-**Look:** the sea, a small boat, weather, a Victorian courtroom: Blender-strong, few real places.
-**Care:** the killing and cannibalism described plainly but never shown.
-**Timely:** Adam Cohen's book *Captain's Dinner* (2025) brought the case back into the news.
-
-**Draft teaser:** "Next case: the South Atlantic, 1884. Four men in a thirteen-foot boat, no water, nineteen
-days adrift. The captain kills the seventeen-year-old cabin boy, and the others survive on his body.
-Rescued, they tell the truth, sure the custom of the sea protects them. They're sentenced to death. Can
-killing one person ever be justified to save the rest?"
-
-**Sources:** R v Dudley and Stephens (1884) 14 QBD 273; A. W. B. Simpson, *Cannibalism and the Common Law*
-(1984); A. Cohen, *Captain's Dinner* (2025).
+Already covered: it is Case 03 (`episodes/03-the-mignonette`). Proposed here by mistake.
 
 ## 3. Memorial Medical Center, New Orleans, 2005
 
@@ -97,7 +72,7 @@ full; no patients shown. Overlaps Case 07 (end of life).
 1. **Frankfurt / shoot-down**: the most dangerous and cinematic, a question the audience is genuinely
    split on (the TV vote against the court), no victims to exploit, a strong link from Tarasoff, and
    timely (drones, airspace security).
-2. **The Mignonette**: the most visceral, and a perfect two-sided question, but 140 years old.
+2. ~~The Mignonette~~: withdrawn, already Case 03.
 3. **Memorial**: very powerful, but repeats Case 07's theme and carries the highest legal and
    care risk.
 
