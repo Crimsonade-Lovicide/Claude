@@ -1,5 +1,7 @@
 # Case 11: candidates (for the owner's choice)
 
+**Chosen 1 Dec 2026: Frankfurt / the shoot-down law.** See `episodes/11-frankfurt-2003/`.
+
 Round 2, 1 Nov 2026. The owner turned down round 1 (Moore v. Regents, He Jiankui, Apple v. FBI) as "not
 compelling enough" and asked for "a more visceral, dangerous, exciting case". All three below are life
 or death in hours, with a real decision made under pressure and a court that had to judge it. Case 10

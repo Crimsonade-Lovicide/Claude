@@ -260,8 +260,8 @@ Care rules for this episode (research §K):
 > That's our verdict. It's open, which means it can change. If you think we got it wrong, make your case in the comments. We'll answer the strongest one in the next episode.
 
 ### S52 · Next case
-**Picture:** `GFX: words` "NEXT CASE" over black: "<NAME · YEAR>" / *<question>*
-> Next case: [to be written once the owner chooses Case 11; fact-check it in that case's research §0 before recording].
+**Picture:** `GFX: words` "NEXT CASE" over black: "FRANKFURT · 2003" / *Should a state kill innocent people to save more?*
+> Next case: Frankfurt, 2003. A man hijacks a small motor glider at gunpoint and circles the city's banking towers for two hours, threatening to crash into the European Central Bank. Air force fighter jets go up. Two years later, with 9/11 in mind, Germany enacts a law: if a hijacked plane is about to be used as a weapon, the air force may shoot it down, passengers and all. A year after that, its highest court strikes that power down. Should a state kill innocent people to save more?
 
 ### S53 · End card
 **Picture:** `GFX: endcard` Title, subscribe area, two end-screen slots. Sources link. No narration.
@@ -282,6 +282,7 @@ misread them. All guesses, to confirm by ear in the review copy (research §M).
 | Powelson | Pow-ul-sun |
 | Tobriner | Toh-brin-er |
 | Egdell | Egg-del |
+| 9/11 | nine-eleven |
 
 ## New footage for this case
 
