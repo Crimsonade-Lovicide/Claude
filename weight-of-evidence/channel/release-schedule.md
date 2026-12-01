@@ -24,12 +24,18 @@ evening. Consistency matters more than the exact slot. After four episodes, YouT
 | **Wed** 25 Nov | **Case 05** `eQ8V_kBwWAU` | Sun 29 Nov · `cr87whdslPE` | Mon 23 Nov |
 | Thu 3 Dec | **Case 06** `sJmmALwAiGw` | Sun 6 Dec · `bI1cihs9--k` | Tue 1 Dec |
 | Thu 10 Dec | **Case 07** `hOOC3jte4U0` | Sun 13 Dec · `ZKmIFNiwEGU` | Tue 8 Dec |
+| Thu 17 Dec | **Case 08** `cVgOEsUuFt8` | Sun 20 Dec · `Ie5Fn8zd9O0` | Tue 15 Dec |
+| Thu 24 Dec | **Case 09** (uploading) | Sun 27 Dec · (uploading) | Tue 22 Dec |
+| Thu 31 Dec | **Case 10** (in production) | Sun 3 Jan | Tue 29 Dec |
 
 - **Case 05 moves to Wednesday** because Thursday 26 November is Thanksgiving in the US. The
   alternative is Thursday 3 December, with everything after it shifting a week.
 - **Case 06** was produced and uploaded (private) on 25 October, well ahead of 3 December.
 - **Case 07** was rebuilt in the hybrid look (FORMAT.md §2) and uploaded (private) on 26 October, with the
   AI disclosure set to Yes.
+- **Case 08** was replaced on 1 Dec: the first upload, `e0yNnvV3ixE`, has a 6-second black gap at the end of
+  the cold open (S08). Delete it in Studio; `cVgOEsUuFt8` is the corrected one. Dates kept by the owner on
+  1 Nov, including Case 09 on Christmas Eve and Case 10 on New Year's Eve.
 - **Case 05's teaser** was corrected before upload (four of the five confessed on video, not five).
 
 ## What has to happen before each date
