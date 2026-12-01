@@ -25,7 +25,7 @@ evening. Consistency matters more than the exact slot. After four episodes, YouT
 | Thu 3 Dec | **Case 06** `sJmmALwAiGw` | Sun 6 Dec · `bI1cihs9--k` | Tue 1 Dec |
 | Thu 10 Dec | **Case 07** `hOOC3jte4U0` | Sun 13 Dec · `ZKmIFNiwEGU` | Tue 8 Dec |
 | Thu 17 Dec | **Case 08** `cVgOEsUuFt8` | Sun 20 Dec · `Ie5Fn8zd9O0` | Tue 15 Dec |
-| Thu 24 Dec | **Case 09** (uploading) | Sun 27 Dec · (uploading) | Tue 22 Dec |
+| Thu 24 Dec | **Case 09** `DbS-fuoOx-8` | Sun 27 Dec · `opyXPBduwGA` | Tue 22 Dec |
 | Thu 31 Dec | **Case 10** (in production) | Sun 3 Jan | Tue 29 Dec |
 
 - **Case 05 moves to Wednesday** because Thursday 26 November is Thanksgiving in the US. The
