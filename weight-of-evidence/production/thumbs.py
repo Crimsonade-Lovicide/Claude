@@ -46,8 +46,12 @@ def thumb(base, lines, out):
     y = 300
     for text, size, col in lines:
         f = G.SANS(size, "Bold")
-        w = f.getlength(text)
-        d.text((1840 - w, y), text, font=f, fill=col)
+        # text is a string in col, or [(segment, colour), ...] for one word in brass
+        segs = [(text, col)] if isinstance(text, str) else text
+        x = 1840 - f.getlength("".join(s for s, _ in segs))
+        for seg, c in segs:
+            d.text((x, y), seg, font=f, fill=c)
+            x += f.getlength(seg)
         y += int(size * 1.08)
     d.rectangle([1840 - 520, y + 50, 1840, y + 62], fill=G.BRASS)
     img = img.resize((1280, 720), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 60, 2))

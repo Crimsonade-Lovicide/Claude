@@ -46,7 +46,10 @@ Scenes:
   tv        (shared) An old CRT TV showing only static, for footage we choose not to show. k=v: push
   desk      (shared) A typed page on a dark desk under one lamp, a pen beside it. The text is
             verbatim from the record (DOCS) or a labelled generic form. k=v: doc=pl109_3|
-            directive|blank, view=push|pen|stack, push (0..1)
+            directive|blank|t76|t76_complaint|civ4392|hipaa|..., view=push|pen|stack, push (0..1)
+  consult   (Case 10) An empty consulting room in the evening: two armchairs facing each other, a
+            small side table with one lamp, a rug, a window with blinds, plain walls. Nothing that reads
+            as a real practice; no one in it. k=v: view=push|wide|chair, push (0..1)
 Each frame is written as <out_dir>/<scene>_####.png. Single stills: --frames 0:0.
 Everything here is a reconstruction or a symbol and is tagged as such in the edit.
 """
@@ -2032,6 +2035,37 @@ DOCS = {
                 "A finding of arson could not be sustained."]),
     "herrera": ("HERRERA v. COLLINS", "1993", [],
                 ["... a claim of \u2018actual innocence\u2019 is not itself a constitutional claim ..."]),
+    # Case 10: verbatim from the opinion, the statute and the regulation (research D4, D5, D6, T5/B3, G3, G8);
+    # never a recreated letter or note. t76_complaint carries only the complaint's words the opinion quotes.
+    "t76": ("TARASOFF v. REGENTS OF UNIV. OF CAL.", "17 CAL.3D 425 (1976)", [],
+            ["When a therapist determines, or pursuant to the standards of his profession should determine, "
+             "that his patient presents a serious danger of violence to another, he incurs an obligation to use "
+             "reasonable care to protect the intended victim against such danger.",
+             "We conclude that the public policy favoring protection of the confidential character of "
+             "patient-psychotherapist communications must yield to the extent to which disclosure is essential "
+             "to avert danger to others. The protective privilege ends where the public peril begins.",
+             "The risk that unnecessary warnings may be given is a reasonable price to pay for the lives of "
+             "possible victims that may be saved."]),
+    "t76_complaint": ("TARASOFF v. REGENTS OF UNIV. OF CAL.", "17 CAL.3D 425 (1976)", [],
+                      ["... \u2018ordered no action to place Prosenjit Poddar in 72-hour treatment and "
+                       "evaluation facility.\u2019"]),
+    "civ4392": ("CALIFORNIA CIVIL CODE", "\u00a7 43.92", [],
+                ["(a) There shall be no monetary liability on the part of, and no cause of action shall arise "
+                 "against, any person who is a psychotherapist ... except if the patient has communicated to the "
+                 "psychotherapist a serious threat of physical violence against a reasonably identifiable victim "
+                 "or victims.",
+                 "(b) There shall be no monetary liability on the part of, and no cause of action shall arise "
+                 "against, a psychotherapist who, under the limited circumstances specified in subdivision (a), "
+                 "discharges his or her duty to protect by making reasonable efforts to communicate the threat to "
+                 "the victim or victims and to a law enforcement agency."]),
+    "hipaa": ("45 C.F.R.", "\u00a7 164.512(j)", [],
+              ["A covered entity may, consistent with applicable law and standards of ethical conduct, use or "
+               "disclose protected health information, if the covered entity, in good faith, believes the use or "
+               "disclosure:",
+               "(i)(A) Is necessary to prevent or lessen a serious and imminent threat to the health or safety of "
+               "a person or the public; and",
+               "(B) Is to a person or persons reasonably able to prevent or lessen the threat, including the "
+               "target of the threat."]),
 }
 
 
@@ -2730,6 +2764,122 @@ def scene_fireroom(kv, f0, f1):
         sm.keyframe_insert("location", frame=f)
 
 
+def armchair(name, loc, facing, fabric, legs):
+    """A plain upholstered armchair; its front faces `facing` (degrees about z, 0 = toward -y)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+
+    def part(pn, ploc, scale, m, bev, rot=(0, 0, 0)):
+        o = add("cube", f"{name}_{pn}", size=1, location=ploc)
+        o.scale = scale
+        o.rotation_euler = rot
+        assign(o, m)
+        bevel(o, bev, 3)
+        o.parent = root
+        return o
+
+    part("Base", (0, 0.03, 0.23), (0.54, 0.64, 0.24), fabric, 0.02)
+    part("Seat", (0, -0.02, 0.41), (0.54, 0.62, 0.13), fabric, 0.05)
+    part("Back", (0, 0.31, 0.72), (0.78, 0.16, 0.66), fabric, 0.06, rot=(math.radians(-9), 0, 0))
+    for s in (-1, 1):
+        part(f"Arm{s}", (s * 0.33, 0.03, 0.39), (0.12, 0.70, 0.56), fabric, 0.05)
+        for y in (-0.28, 0.32):
+            leg = add("cylinder", f"{name}_Leg{s}{y}", radius=0.018, depth=0.12, location=(s * 0.33, y, 0.05),
+                      vertices=16)
+            assign(leg, legs)
+            leg.parent = root
+    root.location = loc
+    root.rotation_euler = (0, 0, math.radians(facing))
+    return root
+
+
+def scene_consult(kv, f0, f1):
+    """(Case 10) An empty consulting room in the evening, generic: plain walls, a wooden floor and a rug,
+    two armchairs facing each other, a small round side table with one lamp, a window with blinds and
+    dusk outside. No certificates, books, names or anything that reads as a real practice; no one in it.
+    view=push (slow push toward the far, empty chair) | wide (both chairs, nearly static) |
+    chair (low and close on one empty chair, lamp and window behind it)."""
+    wall = mat_principled("CWall", (0.36, 0.34, 0.31), rough=0.85)
+    wood = mat_wood("CFloor", (0.16, 0.10, 0.06), rough=0.35, scale=6.0, coat=0.35)
+    rug = mat_principled("Rug", (0.16, 0.13, 0.11), rough=1.0)
+    fabric = mat_principled("Upholstery", (0.30, 0.28, 0.24), rough=0.95)
+    legs = mat_principled("Legs", (0.05, 0.035, 0.025), rough=0.4, coat=0.3)
+    table_m = mat_wood("CTable", (0.12, 0.075, 0.045), rough=0.4)
+    brass = mat_principled("LampBrass", (0.7, 0.52, 0.28), metallic=1.0, rough=0.35)
+    shade_m = mat_principled("LampShade", (0.62, 0.50, 0.34), rough=0.8, emission=(1.0, 0.58, 0.28), strength=0.18)
+    slat_m = mat_principled("CSlat", (0.50, 0.49, 0.46), rough=0.6)
+    dusk = mat_principled("Dusk", (1, 1, 1), emission=(0.30, 0.40, 0.65), strength=0.9)
+
+    def box(name, loc, scale, m, bev=0.0):
+        o = add("cube", name, size=1, location=loc)
+        o.scale = scale
+        assign(o, m)
+        if bev:
+            bevel(o, bev)
+        return o
+
+    R, H = 2.6, 2.7
+    box("Floor", (0, 0, -0.05), (2 * R, 2 * R, 0.1), wood)
+    box("Ceil", (0, 0, H + 0.05), (2 * R, 2 * R, 0.1), wall)
+    box("WallL", (-R, 0, H / 2), (0.1, 2 * R, H), wall)
+    box("WallR", (R, 0, H / 2), (0.1, 2 * R, H), wall)
+    box("WallF", (0, -R - 0.6, H / 2), (2 * R, 0.1, H), wall)
+    # back wall with a window opening (x 0.5..1.9, z 0.9..2.1), blinds part-open, dusk outside
+    wx0, wx1, wz0, wz1 = 0.5, 1.9, 0.9, 2.1
+    box("WB_lo", (0, R, wz0 / 2), (2 * R, 0.1, wz0), wall)
+    box("WB_hi", (0, R, (wz1 + H) / 2), (2 * R, 0.1, H - wz1), wall)
+    box("WB_l", ((-R + wx0) / 2, R, (wz0 + wz1) / 2), (wx0 + R, 0.1, wz1 - wz0), wall)
+    box("WB_r", ((wx1 + R) / 2, R, (wz0 + wz1) / 2), (R - wx1, 0.1, wz1 - wz0), wall)
+    box("Sill", ((wx0 + wx1) / 2, R - 0.07, wz0 - 0.01), (wx1 - wx0 + 0.12, 0.16, 0.03), slat_m)
+    out = box("Outside", ((wx0 + wx1) / 2, R + 1.2, 1.5), (4, 0.05, 3), dusk)
+    out.visible_shadow = False
+    for k in range(20):
+        sl = box(f"Slat{k}", ((wx0 + wx1) / 2, R - 0.09, wz0 + 0.05 + k * 0.058), (wx1 - wx0 - 0.04, 0.05, 0.005), slat_m)
+        sl.rotation_euler = (math.radians(55), 0, 0)
+    box("Rug", (0, 0.75, 0.005), (2.8, 1.9, 0.01), rug)
+    # the two chairs, angled a little toward the room; the side table and lamp between and behind them
+    armchair("ChairA", (-1.0, 0.75, 0), 71, fabric, legs)
+    armchair("ChairB", (1.0, 0.75, 0), -71, fabric, legs)
+    top = add("cylinder", "TableTop", radius=0.26, depth=0.03, location=(0, 1.55, 0.56), vertices=48)
+    assign(top, table_m)
+    stem = add("cylinder", "TableStem", radius=0.03, depth=0.54, location=(0, 1.55, 0.28), vertices=16)
+    assign(stem, table_m)
+    foot = add("cylinder", "TableFoot", radius=0.18, depth=0.02, location=(0, 1.55, 0.01), vertices=32)
+    assign(foot, table_m)
+    lb = add("cylinder", "LampBase", radius=0.07, depth=0.03, location=(-0.05, 1.6, 0.59), vertices=32)
+    assign(lb, brass)
+    ls = add("cylinder", "LampStem", radius=0.008, depth=0.36, location=(-0.05, 1.6, 0.78), vertices=12)
+    assign(ls, brass)
+    sh = add("cone", "Shade", radius1=0.16, radius2=0.10, depth=0.2, location=(-0.05, 1.6, 0.98), vertices=48,
+             end_fill_type="NOTHING")
+    sh.modifiers.new("Solid", "SOLIDIFY").thickness = 0.006
+    assign(sh, shade_m)
+    bulb = bpy.data.lights.new("Bulb", "POINT")
+    bulb.energy = 95
+    bulb.shadow_soft_size = 0.05
+    bulb.color = (1.0, 0.70, 0.42)
+    bo = bpy.data.objects.new("Bulb", bulb)
+    bpy.context.scene.collection.objects.link(bo)
+    bo.location = (-0.05, 1.6, 0.95)
+    area_light(((wx0 + wx1) / 2, R - 0.3, 1.5), (0, 0, 0.4), 20, size=1.2, color=(0.55, 0.65, 0.95), name="Window")
+    area_light((-1.8, -2.0, 2.4), (0, 0.8, 0.5), 6, size=2.0, color=(0.9, 0.85, 0.8), name="Fill")
+    view = kv.get("view", "push")
+    push = float(kv.get("push", "0.3"))
+    if view == "wide":
+        a, b, tgt, lens = (0.0, -2.35, 1.4), (0.0, -2.05, 1.35), (0.0, 0.95, 0.62), 26
+    elif view == "chair":
+        a, b, tgt, lens = (-0.85, -1.25, 0.9), (-0.65, -1.0, 0.88), (0.95, 0.85, 0.6), 34
+    else:
+        a, b, tgt, lens = (-0.9, -2.2, 1.3), (-0.45, -1.4, 1.12), (0.9, 0.85, 0.6), 30
+    cam = camera(a, tgt, lens=lens)
+    for f in range(f0, f1 + 1):
+        u = min(1.0, G_ease((f - f0) / max(1, f1 - f0)) * push / 0.3)
+        cam.location = tuple(a[i] + (b[i] - a[i]) * u for i in range(3))
+        look_at(cam, tgt)
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+
+
 def main():
     scene, out, opts, kv = args()
     f0, f1 = (int(v) for v in opts["frames"].split(":"))
@@ -2739,7 +2889,8 @@ def main():
      "book": scene_book, "or": scene_or, "lot": scene_lot, "shelf": scene_shelf,
      "room": scene_room, "park": scene_park, "dome": scene_dome, "courtroom": scene_courtroom,
      "desk": scene_desk, "ward": scene_ward, "tv": scene_tv,
-     "cell": scene_cell, "tier": scene_tier, "fax": scene_fax, "fireroom": scene_fireroom}[scene](kv, f0, f1)
+     "cell": scene_cell, "tier": scene_tier, "fax": scene_fax, "fireroom": scene_fireroom,
+     "consult": scene_consult}[scene](kv, f0, f1)
     os.makedirs(out, exist_ok=True)
     tag = kv.get("name", scene)
     for f in range(f0, f1 + 1, int(opts.get("step", 1))):

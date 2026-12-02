@@ -140,6 +140,19 @@ def over(footage, graphic, dim=0.38, blur=6, clear_until=0.0, ramp=0.6):
     return frame
 
 
+def reveal(graphic, at, ramp=0.5):
+    """A graphic held back (black, so over() shows clean footage) until `at` seconds, then faded up
+    over `ramp`, its own timing untouched. For rows and numbers whose label, header or source line
+    would otherwise sit on clean, bright footage before the graphic lands (Case 09 S06)."""
+    def frame(t, dur):
+        k = G.ramp(t, at, ramp)
+        if k <= 0:
+            return G.canvas()
+        img = graphic(t, dur)
+        return img if k >= 1 else Image.blend(G.canvas(), img, k)
+    return frame
+
+
 def delay(graphic, d):
     """A graphic that starts d seconds into the shot (black before), its own timing intact, so the
     footage under it can play clean first."""

@@ -453,6 +453,81 @@ def verdict_shot(verdict, pct, change=None, meter_at=1.6, change_at=None, offset
     return frame
 
 
+# ---------------------------------------------------------------- base rates
+
+def dots_shot(n, groups, header=None, legend=None, source=None, tag="ILLUSTRATION · NOT DATA", cols=500,
+              pitch=3, seed=10, field_at=0.2):
+    """A population as a field of n tiny dots, with groups picked out as the narrator names them
+    (base-rate illustrations: "a hundred of a hundred thousand ..."). groups: dicts with
+      count, at (seconds), colour, size (dot diameter, px; 0 = no dot), ring (colour or None),
+      within (index of an earlier group to pick from: a subset, e.g. the ones a test catches),
+      reveal (seconds over which a large group appears, in random order; default 0.8).
+    Groups without `within` never overlap. legend: [(text, colour, at)] lines under the field.
+    The field fades in at field_at."""
+    rows = math.ceil(n / cols)
+    fw, fh = cols * pitch, rows * pitch
+    x0, y0 = (W - fw) // 2, 250
+    rng = np.random.default_rng(seed)
+    free = rng.permutation(n)
+    taken, picks = 0, []
+    for g in groups:
+        if "within" in g:
+            src = picks[g["within"]]
+            picks.append(src[rng.permutation(len(src))[:g["count"]]])
+        else:
+            picks.append(free[taken:taken + g["count"]])
+            taken += g["count"]
+    field = np.zeros((fh, fw, 4), np.uint8)  # the population: one faint pixel pair per person
+    idx = np.arange(n)
+    ys, xs = (idx // cols) * pitch, (idx % cols) * pitch
+    for dy in range(pitch - 1):
+        for dx in range(pitch - 1):
+            field[ys + dy, xs + dx] = FAINT + (255,)
+    field = Image.fromarray(field, "RGBA")
+
+    def layer(sel, g):
+        """One group in `chunks` layers so a big group can appear a piece at a time."""
+        k = 6 if len(sel) > 200 else 1
+        out = []
+        for part in np.array_split(sel, k):
+            im = Image.new("RGBA", (fw + 40, fh + 40), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            for i in part:
+                cx, cy = 20 + (i % cols) * pitch + pitch // 2, 20 + (i // cols) * pitch + pitch // 2
+                if g.get("ring"):
+                    r = g.get("ring_r", 7)
+                    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=g["ring"] + (255,), width=g.get("ring_w", 2))
+                s = g.get("size", 0)
+                if s:
+                    d.ellipse([cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2], fill=g["colour"] + (255,))
+            out.append(im)
+        return out
+    layers = [layer(sel, g) for sel, g in zip(picks, groups)]  # later groups draw on top
+
+    def frame(t, dur):
+        img = canvas()
+        a = fade(t, dur, 0.4, 0.5)
+        if header:
+            centered(img, text_layer(header, MONO(28, True), fill=DIM, spacing=0.25), 180, a)
+        paste_alpha(img, field, (x0, y0), a * ramp(t, field_at, 1.0))
+        for g, ls in zip(groups, layers):
+            rv = g.get("reveal", 0.8)
+            for j, im in enumerate(ls):
+                k = ramp(t, g["at"] + rv * j / len(ls), max(0.3, rv / len(ls)))
+                paste_alpha(img, im, (x0 - 20, y0 - 20), a * k)
+        if legend:
+            y = y0 + fh + 50
+            for text, col, ts in legend:
+                centered(img, text_layer(text, MONO(30, True), fill=col, spacing=0.15), y, a * ramp(t, ts, 0.6))
+                y += 52
+        if source:
+            paste_alpha(img, text_layer(source, MONO(22), fill=FAINT), (220, H - 110), a)
+        if tag:
+            recon_tag(img, a, tag)
+        return finish(img, t)
+    return frame
+
+
 # ---------------------------------------------------------------- stills and clips
 
 def still_shot(path, zoom=(1.0, 1.08), pan=(0.0, 0.0), tag=None, darken_to=1.0, overlay=None):
