@@ -431,16 +431,17 @@ def verdict_shot(verdict, pct, change=None, meter_at=1.6, change_at=None, offset
     """VERDICT (one sentence) / CONFIDENCE meter / WHAT WOULD CHANGE OUR MIND."""
     vf = SERIF(58)
     vl = wrap(verdict, vf, 1300)
+    up = 78 * max(0, len(vl) - 4)  # a 5th line would run into the meter, so raise the kicker and verdict
 
     def frame(t, dur):
         img = canvas()
         a = fade(t, dur, 0.5 if not offset else 0.01, 0.6)
         t = t + offset
         k = text_layer(kicker, MONO(28, bold=True), fill=RED, spacing=0.35)
-        paste_alpha(img, k, ((W - k.width) // 2, 170), a * ramp(t, 0.0, 0.5))
+        paste_alpha(img, k, ((W - k.width) // 2, 170 - up), a * ramp(t, 0.0, 0.5))
         for i, ln in enumerate(vl):
             layer = text_layer(ln, vf, fill=INK)
-            paste_alpha(img, layer, ((W - layer.width) // 2, 250 + i * 78), a * ramp(t, 0.3 + 0.2 * i, 0.6))
+            paste_alpha(img, layer, ((W - layer.width) // 2, 250 - up + i * 78), a * ramp(t, 0.3 + 0.2 * i, 0.6))
         verdict_meter(img, pct, fill=clamp((t - meter_at) / 1.6), y=640, alpha=a * ramp(t, meter_at - 0.3, 0.4))
         if change:
             ca = a * ramp(t, change_at if change_at is not None else meter_at + 2.2, 0.6)
