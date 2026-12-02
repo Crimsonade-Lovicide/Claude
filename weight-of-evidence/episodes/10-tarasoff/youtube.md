@@ -27,7 +27,13 @@ a house, a weapon or the killing; no figure in the therapy room (research §K).
 > If you or someone you know is in crisis in the US, call or text 988.
 >
 > CHAPTERS
-> (generated from the final edit: weight_of_evidence_case10_chapters.txt)
+> 0:00 Berkeley, 1969
+> 2:38 I. The threat
+> 5:49 II. The ruling
+> 8:59 III. The prediction
+> 11:36 IV. The rules
+> 14:23 V. The verdict
+> 17:43 Next case
 >
 > SOURCES
 > - Tarasoff v. Regents of the University of California, 13 Cal.3d 177 (1974) (vacated); 17 Cal.3d 425 (1976).
