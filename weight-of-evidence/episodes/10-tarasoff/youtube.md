@@ -78,3 +78,26 @@ California Supreme Court, Tatiana Tarasoff, HIPAA, Weight of Evidence
 - Captions: upload `weight_of_evidence_case10.srt`.
 - Playlist: Cases. End screen: the two slots on the end card, with Case 09 in one of them.
 - Category: Education.
+
+## Uploaded (4 Dec 2026, private, AI disclosure Yes)
+
+- Episode: `-sWIie4BuRE` (https://youtu.be/-sWIie4BuRE), title 1, thumbnail A set. Release Thu 31 Dec, 12:00 ET.
+- Short: `oFixhEBa2pA` (https://youtu.be/oFixhEBa2pA). Release Sun 3 Jan, 12:00 ET; Related video: the episode.
+- Still for Studio: captions (`weight_of_evidence_case10.srt`, Short `weight_of_evidence_case10_short.srt`),
+  playlist, end screen, scheduled publish times, pinned comment.
+
+## Short
+
+**Title:** His Therapist Knew Who He Wanted to Kill. Should She Have Been Warned? #shorts
+
+**Description:**
+
+> In 1969, according to the lawsuit that followed, a graduate student at Berkeley told his therapist he was going to kill a young woman when she came home from Brazil. The campus police held him briefly and let him go. No one warned her family. That October, he killed Tatiana Tarasoff, and in 1976 the California Supreme Court ruled that a therapist must take reasonable care to protect someone a patient seriously threatens. Should a therapist break a patient's confidence to warn someone in danger? The full case and our three verdicts are in Case 10 on the channel.
+>
+> No images of Tatiana Tarasoff or of the man who killed her are shown. The facts about the clinicians and the police are what her parents alleged. Reconstructions are labelled on screen; clips marked AI-GENERATED are illustrative places, never archival footage.
+>
+> If you or someone you know is in crisis in the US, call or text 988.
+>
+> #WeightOfEvidence #Tarasoff #MentalHealth
+
+**Tags:** Tarasoff, Weight of Evidence, duty to warn, mental health law, therapist confidentiality
