@@ -260,13 +260,13 @@ def rows_shot(rows, times, header=None, label=None, source=None, strike=False):
     the page wraps onto a second line (shorter ones render exactly as before)."""
     fnt = G.SANS(48, "SemiBold")
 
-    def layer(left, right):
+    def layer(left, right, width=None):
         one = G.text_layer(right, fnt, fill=G.INK, spacing=0.04)
-        room = G.W - 220 - (420 if left else 220)
+        room = width or G.W - 220 - (420 if left else 220)
         if one.width <= room:
             return one
         # wrap narrow enough that the column stays at its widest (640), clear of long labels
-        width = G.W - 220 - (640 if left else 220) - 40
+        width = width or G.W - 220 - (640 if left else 220) - 40
         parts = [G.text_layer(ln, fnt, fill=G.INK, spacing=0.04) for ln in G.wrap(right, fnt, width)]
         lay = Image.new("RGBA", (max(p.width for p in parts), sum(p.height for p in parts) - 8 * (len(parts) - 1)),
                         (0, 0, 0, 0))
@@ -278,6 +278,12 @@ def rows_shot(rows, times, header=None, label=None, source=None, strike=False):
     layers = [layer(left, right) for left, right in rows]
     # dated rows share one column, pulled left if the widest line would pass the right margin
     col = max(420, min(640, G.W - 220 - max(lay.width for lay in layers)))
+    # labels wider than the gap push the column right, and the right-hand lines wrap to the room left
+    lw = max((G.text_layer(left, G.MONO(32, True), spacing=0.1).width for left, _ in rows if left), default=0)
+    if lw and 220 + lw + 48 > col:
+        col = 220 + lw + 48
+        layers = [layer(left, right, G.W - 220 - col) if left else lay
+                  for (left, right), lay in zip(rows, layers)]
 
     def frame(t, dur):
         img = G.canvas()

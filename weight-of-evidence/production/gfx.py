@@ -440,7 +440,7 @@ def verdict_shot(verdict, pct, change=None, meter_at=1.6, change_at=None, offset
     """VERDICT (one sentence) / CONFIDENCE meter / WHAT WOULD CHANGE OUR MIND."""
     vf = SERIF(58)
     vl = wrap(verdict, vf, 1300)
-    up = 78 * max(0, len(vl) - 4)  # a 5th line would run into the meter, so raise the kicker and verdict
+    up = max(0, 250 - (530 - 78 * len(vl)))  # a 4th or 5th line would touch the meter: raise kicker and verdict
 
     def frame(t, dur):
         img = canvas()
