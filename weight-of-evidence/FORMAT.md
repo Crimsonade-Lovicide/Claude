@@ -44,7 +44,7 @@ All of this lives in `production/gfx.py`. Episodes don't override it.
   - Plex Sans SemiBold for titles.
   - Plex Mono for labels, kickers, sources and lower thirds.
   - Courier Prime for typed documents.
-- **Evidence cards:** paper card with a drop shadow. The claim is in serif, the source line in mono under a short rule, and a `RECORD` / `INFERENCE` / `ARGUMENT` stamp sits top right.
+- **Evidence cards:** paper card with a drop shadow. The claim is in serif, the source line in mono under a short rule, and a `RECORD` / `INFERENCE` / `ARGUMENT` stamp sits top right. A quotation in another language keeps the original as the claim, with our translation under it in smaller italic serif, and the source line says "(our translation)" (Case 11).
 - **Honesty tags** (corner, mono, dim), each applied to every frame it covers:
   - `RECONSTRUCTION` for any rebuilt scene.
   - `RECONSTRUCTION FROM <SOURCE> DATA` when it's rebuilt from a report's figures.

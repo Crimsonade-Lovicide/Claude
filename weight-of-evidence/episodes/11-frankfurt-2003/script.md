@@ -244,8 +244,8 @@ Care rules for this episode (research §K):
 > That's our verdict. It's open, which means it can change. If you think we got it wrong, make your case in the comments. We'll answer the strongest one in the next episode.
 
 ### S48 · Next case
-**Picture:** `GFX: words` "NEXT CASE" over black: "<NAME · YEAR>" / *<question>*.
-> PENDING: the Case 12 teaser, once the owner picks the case (`episodes/12-candidates.md`). About 80 words, fact-checked in that case's research §0 before recording.
+**Picture:** `GFX: words` "NEXT CASE" over black: "FRANKFURT · 2002" / *Should police ever threaten torture to save a life?* No image of anyone. [Case 12 research §0, T1–T13]
+> Next case: Frankfurt, 2002. An eleven-year-old boy is kidnapped. Police watch the man who collects the ransom, then arrest him. He lies about where the boy is. Fearing the child is dying, the city's deputy police chief orders an officer to threaten him with intolerable pain. In about ten minutes, he talks. The boy had been dead since the day he was taken. Both policemen were convicted, with suspended fines. Should police ever threaten torture to save a life?
 
 ### S49 · End card
 **Picture:** `GFX: endcard` Title, subscribe area, two end-screen slots (Case 10 in one). Sources link. No narration.
@@ -320,3 +320,5 @@ of Jan 2008 (BT-Drs. 16/7738), and the press sources for 2003, 2007 and 2016.
   "We found no record" is H1 (INFERENCE). Never put a single "renegade cases a year" number on screen (H4).
 - **S42–S43:** every steelman line is credited on the montage's cards to its source in research §I.
 - **Pronunciations:** Köhler, Jung, Schirach and Hirsch are unverified.
+- **S48 (Case 12 teaser):** checked line by line in `episodes/12-daschner-2002/research.md` §0. Keep "Both
+  policemen were convicted, with suspended fines": "convicted" alone misleads (neither paid anything). No names spoken.

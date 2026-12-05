@@ -1,5 +1,8 @@
 # Case 12: candidates (for the owner's choice)
 
+**Chosen 5 Dec 2026: 1, Frankfurt 2002 (Daschner).** Research in `12-daschner-2002/research.md`; the checked
+teaser is in Case 11 S48.
+
 Proposed 4 Dec 2026. Case 11 (Frankfurt, the shoot-down law) ends on a "next case" teaser (S48), so its
 script waits on this choice. All three keep to the brief from round 2 of Case 11: life or death, a real
 decision made under pressure, and a court that judged it. **The facts below are from our general knowledge,

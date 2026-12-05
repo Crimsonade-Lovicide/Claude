@@ -215,13 +215,17 @@ def recon_tag(base, alpha=1.0, text="RECONSTRUCTION"):
     return paste_alpha(base, s, (W - s.width - 56, 48), 0.85 * alpha)
 
 
-def evidence_card(claim, label, source=None, width=1180):
-    """A paper card: claim in serif, label stamp top-right, source in mono underneath."""
+def evidence_card(claim, label, source=None, width=1180, translation=None):
+    """A paper card: claim in serif, label stamp top-right, source in mono underneath. A quotation in
+    another language keeps the original as the claim, with our translation under it in smaller italic."""
     body = SERIF(46)
     lines = wrap(claim, body, width - 140)
     lh = 62
+    tr_f = SERIF_I(36)
+    tr_lines = wrap(translation, tr_f, width - 140) if translation else []
+    tr_h = (24 + 48 * len(tr_lines)) if tr_lines else 0
     src_h = 60 if source else 0
-    h = 120 + lh * len(lines) + src_h + 40
+    h = 120 + lh * len(lines) + tr_h + src_h + 40
     card = Image.new("RGBA", (width, h), PAPER + (255,))
     d = ImageDraw.Draw(card)
     rng = random.Random(len(claim))
@@ -237,6 +241,11 @@ def evidence_card(claim, label, source=None, width=1180):
     for ln in lines:
         d.text((70, y), ln, font=body, fill=PAPER_INK)
         y += lh
+    if tr_lines:
+        y += 24
+        for ln in tr_lines:
+            d.text((70, y), ln, font=tr_f, fill=(88, 82, 72, 255))
+            y += 48
     if source:
         d.line([70, y + 18, 70 + 120, y + 18], fill=(150, 140, 120, 255), width=2)
         d.text((70, y + 30), source, font=MONO(24), fill=(96, 90, 80, 255))
@@ -262,9 +271,9 @@ def drop_shadow(layer, blur=24, offset=(0, 18), opacity=150):
     return sh, blur * 2
 
 
-def card_shot(claim, label, source=None):
+def card_shot(claim, label, source=None, translation=None):
     """Evidence card slides up and settles; slight push-in through the shot."""
-    card = evidence_card(claim, label, source)
+    card = evidence_card(claim, label, source, translation=translation)
     shadowed, off = drop_shadow(card)
 
     def frame(t, dur):

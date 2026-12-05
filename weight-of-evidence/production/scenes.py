@@ -46,10 +46,17 @@ Scenes:
   tv        (shared) An old CRT TV showing only static, for footage we choose not to show. k=v: push
   desk      (shared) A typed page on a dark desk under one lamp, a pen beside it. The text is
             verbatim from the record (DOCS) or a labelled generic form. k=v: doc=pl109_3|
-            directive|blank|t76|t76_complaint|civ4392|hipaa|..., view=push|pen|stack, push (0..1)
+            directive|blank|t76|t76_complaint|civ4392|hipaa|luftsig14|..., view=push|pen|stack, push (0..1)
   consult   (Case 10) An empty consulting room in the evening: two armchairs facing each other, a
             small side table with one lamp, a rug, a window with blinds, plain walls. Nothing that reads
             as a real practice; no one in it. k=v: view=push|wide|chair, push (0..1)
+  glider    (Case 11) A two-seat motor glider in a grey winter sky, generic, unmarked, canopy dark, no
+            figure. k=v: view=far|close|alone
+  jets      (Case 11) Two generic swept-wing fighters in cloud at dusk, unmarked. k=v: view=pair|close|pass
+  cabin     (Case 11) An empty airliner cabin at night, 3+3 seats, a few reading lights. k=v:
+            view=aisle|row|back, push (0..1)
+  radar     (Case 11) An air-defence radar scope in a dark room, sweep and anonymous returns. k=v:
+            view=push|face|room, push (0..1)
 Each frame is written as <out_dir>/<scene>_####.png. Single stills: --frames 0:0.
 Everything here is a reconstruction or a symbol and is tagged as such in the edit.
 """
@@ -59,7 +66,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 FPS = 24
 
@@ -2066,6 +2073,19 @@ DOCS = {
                "a person or the public; and",
                "(B) Is to a person or persons reasonably able to prevent or lessen the threat, including the "
                "target of the threat."]),
+    "luftsig14": ("LUFTSICHERHEITSGESETZ", "\u00a7 14 \u00b7 BGBl. I 2005 S. 78", [],
+                  ["(1) Zur Verhinderung des Eintritts eines besonders schweren Ungl\u00fccksfalles d\u00fcrfen die "
+                   "Streitkr\u00e4fte im Luftraum Luftfahrzeuge abdr\u00e4ngen, zur Landung zwingen, den Einsatz von "
+                   "Waffengewalt androhen oder Warnsch\u00fcsse abgeben.",
+                   "(2) Von mehreren m\u00f6glichen Ma\u00dfnahmen ist diejenige auszuw\u00e4hlen, die den Einzelnen "
+                   "und die Allgemeinheit voraussichtlich am wenigsten beeintr\u00e4chtigt. \u2026",
+                   "(3) Die unmittelbare Einwirkung mit Waffengewalt ist nur zul\u00e4ssig, wenn nach den Umst\u00e4nden "
+                   "davon auszugehen ist, dass das Luftfahrzeug gegen das Leben von Menschen eingesetzt werden soll, "
+                   "und sie das einzige Mittel zur Abwehr dieser gegenw\u00e4rtigen Gefahr ist.",
+                   "(4) Die Ma\u00dfnahme nach Absatz 3 kann nur der Bundesminister der Verteidigung oder im "
+                   "Vertretungsfall das zu seiner Vertretung berechtigte Mitglied der Bundesregierung anordnen. Im "
+                   "\u00dcbrigen kann der Bundesminister der Verteidigung den Inspekteur der Luftwaffe generell "
+                   "erm\u00e4chtigen, Ma\u00dfnahmen nach Absatz 1 anzuordnen."]),
 }
 
 
@@ -2880,6 +2900,626 @@ def scene_consult(kv, f0, f1):
         cam.keyframe_insert("rotation_euler", frame=f)
 
 
+# ---------------------------------------------------------------- AIRCRAFT, CABIN, RADAR (Case 11)
+
+def cloud_sky(sc, hz, zen, below, cloud, sun=None, density=0.5, drift=(0.0, 0.0), f0=0, f1=0, strength=1.0):
+    """A graded sky with soft procedural cloud banks (world shader, so it also lights the scene).
+    drift = (deg of rotation of the cloud field about Z over the clip, rise) gives a sense of flight."""
+    nt = sc.world.node_tree
+    nt.nodes.clear()
+    L = nt.links.new
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    L(tc.outputs["Generated"], mp.inputs["Vector"])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    L(tc.outputs["Generated"], sep.inputs[0])
+    rmp = nt.nodes.new("ShaderNodeValToRGB")  # z -1..1 -> 0..1
+    el = rmp.color_ramp.elements
+    el[0].position, el[0].color = 0.40, (*below, 1)
+    el[1].position, el[1].color = 0.80, (*zen, 1)
+    e = el.new(0.505)
+    e.color = (*hz, 1)
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = -1.0
+    L(sep.outputs["Z"], mr.inputs["Value"])
+    L(mr.outputs["Result"], rmp.inputs["Fac"])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.2
+    nz.inputs["Detail"].default_value = 9.0
+    nz.inputs["Roughness"].default_value = 0.62
+    L(mp.outputs["Vector"], nz.inputs["Vector"])
+    cr = nt.nodes.new("ShaderNodeValToRGB")
+    ce = cr.color_ramp.elements
+    ce[0].position, ce[0].color = 0.62 - 0.22 * density, (0, 0, 0, 1)
+    ce[1].position, ce[1].color = 0.72 - 0.12 * density, (1, 1, 1, 1)
+    L(nz.outputs["Fac"], cr.inputs["Fac"])
+    # clouds thin out toward the zenith and fade into the haze at the horizon
+    band = nt.nodes.new("ShaderNodeValToRGB")
+    be = band.color_ramp.elements
+    be[0].position, be[0].color = 0.38, (0, 0, 0, 1)
+    be[1].position, be[1].color = 0.75, (0, 0, 0, 1)
+    b1 = be.new(0.47)
+    b1.color = (0.9, 0.9, 0.9, 1)
+    b2 = be.new(0.56)
+    b2.color = (1, 1, 1, 1)
+    L(mr.outputs["Result"], band.inputs["Fac"])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    L(cr.outputs["Color"], mul.inputs[0])
+    L(band.outputs["Color"], mul.inputs[1])
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    L(mul.outputs[0], mix.inputs["Factor"])
+    L(rmp.outputs["Color"], mix.inputs["A"])
+    mix.inputs["B"].default_value = (*cloud, 1)
+    last = mix.outputs["Result"]
+    if sun:
+        sd, col, glow = sun
+        dot = nt.nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        dot.inputs[1].default_value = Vector(sd).normalized()
+        L(tc.outputs["Generated"], dot.inputs[0])
+        pw = nt.nodes.new("ShaderNodeMath")
+        pw.operation = "POWER"
+        pw.inputs[1].default_value = 24.0
+        L(dot.outputs["Value"], pw.inputs[0])
+        add_ = nt.nodes.new("ShaderNodeMix")
+        add_.data_type = "RGBA"
+        add_.blend_type = "ADD"
+        L(pw.outputs[0], add_.inputs["Factor"])
+        L(last, add_.inputs["A"])
+        add_.inputs["B"].default_value = (col[0] * glow, col[1] * glow, col[2] * glow, 1)
+        last = add_.outputs["Result"]
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Strength"].default_value = strength
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    L(last, bg.inputs[0])
+    L(bg.outputs[0], out.inputs[0])
+    rot, rise = drift
+    for f, u in ((f0, 0.0), (f1, 1.0)):
+        mp.inputs["Rotation"].default_value = (0, 0, math.radians(rot * u))
+        mp.inputs["Location"].default_value = (0, 0, rise * u)
+        mp.inputs["Rotation"].keyframe_insert("default_value", frame=f)
+        mp.inputs["Location"].keyframe_insert("default_value", frame=f)
+    return bg
+
+
+def loft(name, rings, m, subsurf=2, cap=True):
+    """Skin a list of rings (each a list of 3D points, same count) into a closed mesh."""
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    vs = [[bm.verts.new(p) for p in ring] for ring in rings]
+    n = len(rings[0])
+    for a, b in zip(vs, vs[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    if cap:
+        bm.faces.new(vs[0][::-1])
+        bm.faces.new(vs[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    if subsurf:
+        o.modifiers.new("Sub", "SUBSURF").levels = subsurf
+        o.modifiers["Sub"].render_levels = subsurf
+    assign(o, m)
+    smooth(o)
+    return o
+
+
+def body_rings(stations, n=20):
+    """Fuselage sections: (y, half-width, half-height, z-centre, flat) -> ellipse rings in XZ."""
+    rings = []
+    for y, rx, rz, zc, *flat in stations:
+        p = flat[0] if flat else 2.0  # superellipse exponent (2 = ellipse, higher = boxier)
+        ring = []
+        for i in range(n):
+            t = 2 * math.pi * i / n
+            c, s = math.cos(t), math.sin(t)
+            ring.append((rx * math.copysign(abs(c) ** (2 / p), c), y, zc + rz * math.copysign(abs(s) ** (2 / p), s)))
+        rings.append(ring)
+    return rings
+
+
+def airfoil(x, y_le, chord, z, tr=0.12, n=14, vertical=False):
+    """A lens-shaped wing section at span station x (or height z for a fin), chord running to -Y."""
+    ring = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        xc = 0.5 * (1 - math.cos(t))  # 0 at the leading edge, 1 at the trailing edge
+        th = 0.5 * tr * chord * math.sin(t) * (1.15 - 0.6 * xc)
+        if vertical:
+            ring.append((th, y_le - xc * chord, z))
+        else:
+            ring.append((x, y_le - xc * chord, z + th))
+    return ring
+
+
+def surface(name, stations, m, tr=0.12, vertical=False, mirror=False, sub=1):
+    """A wing, tailplane or fin lofted through stations (span pos, LE y, chord, height)."""
+    obs = []
+    for side in ((1, -1) if mirror else (1,)):
+        rings = []
+        for s, yle, ch, h in stations:
+            if vertical:
+                rings.append(airfoil(0, yle, ch, s, tr, vertical=True))
+            else:
+                rings.append(airfoil(side * s, yle, ch, h, tr))
+        if side < 0:
+            rings = rings[::-1]
+        obs.append(loft(f"{name}{'L' if side < 0 else 'R'}", rings, m, subsurf=sub))
+    return obs
+
+
+def parent_all(root, obs):
+    for o in obs:
+        o.parent = root
+
+
+def build_glider():
+    """A generic two-seat motor glider, unmarked: white fuselage, long slender low wings, a small nose
+    propeller (a translucent disc while it turns), conventional tail, dark tinted canopy (no figure)."""
+    white = mat_principled("GWhite", (0.78, 0.78, 0.76), rough=0.3, coat=0.5)
+    grey = mat_principled("GGrey", (0.22, 0.22, 0.23), rough=0.45)
+    glass = mat_principled("GCanopy", (0.01, 0.012, 0.016), rough=0.04, coat=1.0)
+    prop = mat_principled("GProp", (0.08, 0.08, 0.08), rough=0.5, alpha=0.10)
+    root = bpy.data.objects.new("Glider", None)
+    bpy.context.scene.collection.objects.link(root)
+    obs = [loft("GFus", body_rings([
+        (2.55, 0.05, 0.05, 0.22), (2.45, 0.30, 0.28, 0.22), (2.05, 0.50, 0.46, 0.24),
+        (1.20, 0.58, 0.55, 0.26), (0.20, 0.56, 0.52, 0.22), (-0.80, 0.44, 0.42, 0.20),
+        (-2.20, 0.22, 0.26, 0.26), (-3.80, 0.12, 0.16, 0.34), (-4.95, 0.06, 0.12, 0.40)]), white)]
+    can = add("uv_sphere", "GCan", radius=1, location=(0, 1.15, 0.62), segments=48, ring_count=24)
+    can.scale = (0.50, 0.95, 0.40)
+    assign(can, glass)
+    smooth(can)
+    obs.append(can)
+    obs += surface("GWing", [(0.3, 0.75, 1.55, 0.0), (4.0, 0.62, 1.25, 0.18), (8.6, 0.38, 0.62, 0.45)],
+                   white, tr=0.13, mirror=True)
+    obs += surface("GStab", [(0.05, -4.05, 0.80, 0.42), (1.6, -4.30, 0.52, 0.42)], white, tr=0.10, mirror=True)
+    obs += surface("GFin", [(0.30, -3.85, 1.15, 0), (1.75, -4.45, 0.62, 0)], white, tr=0.11, vertical=True)
+    sp = add("cone", "GSpin", radius1=0.17, radius2=0.01, depth=0.32, location=(0, 2.70, 0.22),
+             rotation=(math.radians(-90), 0, 0), vertices=32)
+    assign(sp, grey)
+    smooth(sp)
+    disc = add("cylinder", "GDisc", radius=0.85, depth=0.01, location=(0, 2.62, 0.22),
+               rotation=(math.radians(90), 0, 0), vertices=64)
+    assign(disc, prop)
+    disc.visible_shadow = False
+    obs += [sp, disc]
+    for side in (1, -1):  # main wheel fairing and a tail skid, kept small
+        w = add("uv_sphere", "GWheel", radius=1, location=(0, 0.2, -0.36), segments=24, ring_count=12)
+        w.scale = (0.12, 0.30, 0.16)
+        assign(w, white)
+        smooth(w)
+        obs.append(w)
+        break
+    parent_all(root, obs)
+    return root
+
+
+def build_jet(name):
+    """A generic swept-wing fighter, unmarked (no roundels, codes or badges): pointed nose, dark canopy,
+    side intakes, swept wings and tailplanes, one fin, one nozzle."""
+    paint = mat_principled(f"{name}Paint", (0.36, 0.38, 0.41), metallic=0.25, rough=0.42, coat=0.2)
+    dark = mat_principled(f"{name}Dark", (0.035, 0.035, 0.04), metallic=0.6, rough=0.35)
+    glass = mat_principled(f"{name}Glass", (0.015, 0.018, 0.022), rough=0.03, coat=1.0)
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    obs = [loft(f"{name}Fus", body_rings([
+        (7.6, 0.02, 0.02, 0.15), (6.6, 0.32, 0.30, 0.10), (5.0, 0.62, 0.58, 0.08), (3.2, 0.95, 0.70, 0.02, 2.6),
+        (0.5, 1.15, 0.72, 0.0, 3.0), (-3.0, 1.10, 0.66, 0.0, 3.0), (-5.6, 0.82, 0.56, 0.05, 2.6),
+        (-6.9, 0.62, 0.52, 0.05)]), paint)]
+    can = add("uv_sphere", f"{name}Can", radius=1, location=(0, 4.0, 0.62), segments=48, ring_count=24)
+    can.scale = (0.46, 1.55, 0.40)
+    assign(can, glass)
+    smooth(can)
+    obs.append(can)
+    for side in (1, -1):
+        it = loft(f"{name}Intake{side}", body_rings([(2.6, 0.30, 0.40, -0.12, 4), (-1.5, 0.34, 0.44, -0.10, 4)], n=16),
+                  paint, subsurf=1)
+        it.location = (side * 1.05, 0, 0)
+        mouth = add("cube", f"{name}Mouth{side}", size=1, location=(side * 1.05, 2.62, -0.12))
+        mouth.scale = (0.5, 0.03, 0.72)
+        assign(mouth, dark)
+        obs += [it, mouth]
+    obs += surface(f"{name}Wing", [(0.9, 1.8, 6.2, -0.05), (3.2, -0.6, 3.6, -0.09), (5.6, -2.9, 1.3, -0.14)],
+                   paint, tr=0.04, mirror=True, sub=0)
+    obs += surface(f"{name}Tail", [(0.8, -4.6, 2.5, 0.0), (3.1, -6.2, 1.1, -0.05)], paint, tr=0.04, mirror=True, sub=0)
+    obs += surface(f"{name}Fin", [(0.5, -3.4, 3.4, 0), (3.3, -5.9, 1.2, 0)], paint, tr=0.05, vertical=True, sub=0)
+    noz = add("cylinder", f"{name}Noz", radius=0.55, depth=0.9, location=(0, -7.25, 0.05),
+              rotation=(math.radians(90), 0, 0), vertices=32)
+    assign(noz, dark)
+    obs.append(noz)
+    parent_all(root, obs)
+    return root
+
+
+def bank_path(f, f0, f1, radius, turn_deg, alt, bank_deg, bob=0.0, phase=0.0):
+    """Position and rotation along a level turn (anticlockwise seen from above), heading along +Y at u=0."""
+    u = (f - f0) / max(1, f1 - f0)
+    a = math.radians(turn_deg) * u
+    x = radius * (1 - math.cos(a)) * -1
+    y = radius * math.sin(a)
+    z = alt + bob * math.sin(f * 0.07 + phase)
+    rot = (0.0, math.radians(-bank_deg) + 0.02 * math.sin(f * 0.05 + phase), a)
+    return Vector((x, y, z)), rot
+
+
+def scene_glider(kv, f0, f1):
+    """(Case 11) A two-seat motor glider in a grey winter sky, generic and unmarked, canopy dark, no
+    figure. view=far (small, circling, long lens tracking it) | close (alongside, banked, clouds
+    drifting past) | alone (very small in a wide sky)."""
+    sc = bpy.context.scene
+    view = kv.get("view", "far")
+    cloud_sky(sc, hz=(0.46, 0.47, 0.48), zen=(0.25, 0.27, 0.30), below=(0.16, 0.17, 0.16),
+              cloud=(0.58, 0.58, 0.59), density=0.75, drift=(-25 if view == "close" else -6, 0.0), f0=f0, f1=f1)
+    sun = bpy.data.lights.new("Overcast", "SUN")
+    sun.energy = 0.6
+    sun.angle = math.radians(40)
+    so = bpy.data.objects.new("Overcast", sun)
+    sc.collection.objects.link(so)
+    so.rotation_euler = (math.radians(25), 0, math.radians(30))
+    sc.view_settings.exposure = -0.4
+    g = build_glider()
+    if view == "close":
+        cam = camera((0, 0, 0), (0, 0, 0), lens=60)
+        for f in range(f0, f1 + 1):
+            pos, rot = bank_path(f, f0, f1, 400, 10, 0, 14, bob=0.25)
+            g.location, g.rotation_euler = pos, rot
+            g.keyframe_insert("location", frame=f)
+            g.keyframe_insert("rotation_euler", frame=f)
+            yaw = rot[2]
+            off = Vector((-23 + 3 * (f - f0) / max(1, f1 - f0), -16, 3.5))
+            off.rotate(Euler((0, 0, yaw)))
+            cam.location = pos + off
+            look_at(cam, pos + Vector((0, 0.5, 0.2)))
+            cam.keyframe_insert("location", frame=f)
+            cam.keyframe_insert("rotation_euler", frame=f)
+    else:
+        lens, base = (300, Vector((-160, -260, -35))) if view == "far" else (85, Vector((-150, -330, -55)))
+        cam = camera(tuple(base), (0, 0, 0), lens=lens)
+        for f in range(f0, f1 + 1):
+            pos, rot = bank_path(f, f0, f1, 180, 70, 0, 22, bob=0.3)
+            g.location, g.rotation_euler = pos, rot
+            g.keyframe_insert("location", frame=f)
+            g.keyframe_insert("rotation_euler", frame=f)
+            look_at(cam, pos + Vector((0, 0, 4 if view == "alone" else 0)))
+            cam.keyframe_insert("rotation_euler", frame=f)
+
+
+def scene_jets(kv, f0, f1):
+    """(Case 11) Two generic swept-wing fighters flying together through cloud at dusk, unmarked.
+    view=pair (rear three-quarter on both, drifting) | close (alongside the leader, nose to tail) |
+    pass (they slide through the frame left to right, small)."""
+    sc = bpy.context.scene
+    view = kv.get("view", "pair")
+    sd = (0.9, 0.35, 0.06)
+    cloud_sky(sc, hz=(0.34, 0.16, 0.08), zen=(0.025, 0.035, 0.07), below=(0.05, 0.045, 0.05),
+              cloud=(0.20, 0.13, 0.12), sun=(sd, (1.0, 0.55, 0.30), 2.2), density=0.85,
+              drift=(-30, 0.0), f0=f0, f1=f1)
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = 2.4
+    sun.color = (1.0, 0.62, 0.38)
+    sun.angle = math.radians(1.5)
+    so = bpy.data.objects.new("Sun", sun)
+    sc.collection.objects.link(so)
+    so.rotation_euler = (-Vector(sd)).to_track_quat("-Z", "Y").to_euler()
+    sc.view_settings.exposure = 0.0
+    lead, wing = build_jet("JetA"), build_jet("JetB")
+    fill = bpy.data.lights.new("SkyFill", "SUN")
+    fill.energy = 0.5
+    fill.color = (0.55, 0.62, 0.85)
+    fill.angle = math.radians(60)
+    fo = bpy.data.objects.new("SkyFill", fill)
+    sc.collection.objects.link(fo)
+    fo.rotation_euler = (math.radians(30), 0, math.radians(200))
+    cam = camera((0, 0, 0), (0, 0, 0), lens=50)
+    for f in range(f0, f1 + 1):
+        u = (f - f0) / max(1, f1 - f0)
+        pos, rot = bank_path(f, f0, f1, 900, 8, 0, 8, bob=0.35)
+        lead.location, lead.rotation_euler = pos, rot
+        off = Vector((17, -13, -2.0 + 0.4 * math.sin(f * 0.05)))
+        off.rotate(Euler((0, 0, rot[2])))
+        wing.location = pos + off
+        wing.rotation_euler = (rot[0], rot[1] + 0.03 * math.sin(f * 0.04 + 1), rot[2])
+        for o in (lead, wing):
+            o.keyframe_insert("location", frame=f)
+            o.keyframe_insert("rotation_euler", frame=f)
+        if view == "close":
+            c = Vector((-22 + 4 * u, 4 - 6 * u, 2.5))
+            tgt = Vector((0, 1.0 - 2 * u, 0))
+            cam.data.lens = 55
+        elif view == "pass":
+            c = Vector((-70, 60 - 150 * u, 6))
+            tgt = Vector((0, 0, 0))
+            cam.data.lens = 50
+        else:
+            c = Vector((-30 + 8 * u, -52 + 6 * u, 9 - 2 * u))
+            tgt = Vector((8, -4, -1))
+            cam.data.lens = 50
+        c.rotate(Euler((0, 0, rot[2])))
+        tgt.rotate(Euler((0, 0, rot[2])))
+        cam.location = pos + c
+        look_at(cam, pos + tgt)
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+
+
+def scene_cabin(kv, f0, f1):
+    """(Case 11) An empty airliner cabin at night, generic: rows of 3+3 seats, overhead bins, dark
+    windows with a faint blue night outside, a few reading lights on, dim blue cove lighting. No people,
+    no logos, no seat-back screens with content. view=aisle (slow push down the aisle) | row (low, across
+    an empty row under one reading light, the window beyond) | back (from the front, looking aft)."""
+    sc = bpy.context.scene
+    view = kv.get("view", "aisle")
+    rows, pitch, y0 = 24, 0.80, 0.0
+    zc, R = 0.95, 1.95
+    shell = mat_principled("Shell", (0.62, 0.61, 0.58), rough=0.55)
+    bin_m = mat_principled("Bins", (0.70, 0.69, 0.66), rough=0.45, coat=0.2)
+    carpet = mat_principled("Carpet", (0.06, 0.065, 0.08), rough=1.0)
+    fabric = mat_principled("SeatFabric", (0.07, 0.085, 0.12), rough=0.95)
+    cover = mat_principled("Headrest", (0.55, 0.55, 0.53), rough=0.8)
+    plastic = mat_principled("SeatShell", (0.16, 0.16, 0.17), rough=0.4)
+    night = mat_principled("Night", (0, 0, 0), emission=(0.05, 0.09, 0.20), strength=0.45)
+    bezel = mat_principled("Bezel", (0.66, 0.65, 0.62), rough=0.4)
+    cove = mat_principled("Cove", (0, 0, 0), emission=(0.25, 0.32, 0.85), strength=1.6)
+    lamp_on = mat_principled("LampOn", (1, 1, 1), emission=(1.0, 0.86, 0.62), strength=30.0)
+    lamp_off = mat_principled("LampOff", (0.3, 0.3, 0.3), rough=0.3)
+    floorlite = mat_principled("FloorLite", (0, 0, 0), emission=(1.0, 0.75, 0.45), strength=0.8)
+    length = rows * pitch + 6
+    yc = y0 + rows * pitch / 2
+    wall = add("cylinder", "Hull", radius=R, depth=length, location=(0, yc, zc), rotation=(math.radians(90), 0, 0),
+               vertices=96, end_fill_type="NOTHING")
+    wall.modifiers.new("Solid", "SOLIDIFY").thickness = 0.04
+    assign(wall, shell)
+    smooth(wall)
+    fl = add("cube", "Floor", size=1, location=(0, yc, -0.05))
+    fl.scale = (2 * R, length, 0.1)
+    assign(fl, carpet)
+    ceil = add("cube", "Ceiling", size=1, location=(0, yc, 2.17))
+    ceil.scale = (1.5, length, 0.04)
+    assign(ceil, shell)
+    for s in (1, -1):
+        b = add("cube", f"Bin{s}", size=1, location=(s * 1.30, yc, 1.92))
+        b.scale = (0.78, length, 0.38)
+        b.rotation_euler = (0, math.radians(s * 8), 0)
+        assign(b, bin_m)
+        bevel(b, 0.03)
+        psu = add("cube", f"PSU{s}", size=1, location=(s * 1.22, yc, 1.70))
+        psu.scale = (0.62, length, 0.04)
+        assign(psu, bezel)
+        cv = add("cube", f"Cove{s}", size=1, location=(s * 0.74, yc, 2.13))
+        cv.scale = (0.03, length, 0.02)
+        assign(cv, cove)
+        st = add("cube", f"FloorStrip{s}", size=1, location=(s * 0.30, yc, 0.005))
+        st.scale = (0.02, length, 0.01)
+        assign(st, floorlite)
+    bh = add("cube", "Bulkhead", size=1, location=(0, y0 + rows * pitch + 1.2, 1.0))
+    bh.scale = (2 * R, 0.08, 2.4)
+    assign(bh, mat_principled("Curtain", (0.05, 0.06, 0.09), rough=1.0))
+    bpy.ops.object.select_all(action="DESELECT")
+    parts = []
+    def part(name, loc, scale, m, rot=(0, 0, 0)):
+        o = add("cube", name, size=1, location=loc, rotation=rot)
+        o.scale = scale
+        assign(o, m)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        parts.append(o)
+        return o
+    part("Cushion", (0, 0, 0.44), (0.44, 0.46, 0.11), fabric)
+    part("Back", (0, -0.24, 0.80), (0.44, 0.10, 0.62), fabric, rot=(math.radians(-10), 0, 0))
+    part("Shell", (0, -0.30, 0.76), (0.45, 0.03, 0.66), plastic, rot=(math.radians(-10), 0, 0))
+    part("Cover", (0, -0.17, 1.02), (0.40, 0.06, 0.18), cover, rot=(math.radians(-10), 0, 0))
+    part("Arm", (0.24, -0.02, 0.62), (0.04, 0.42, 0.05), plastic)
+    part("Leg", (0, 0.0, 0.18), (0.36, 0.05, 0.36), plastic)
+    for o in parts:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    seat = bpy.context.active_object
+    seat.name = "Seat"
+    import random
+    rng = random.Random(11)
+    lit = set(rng.sample(range(2, rows), 6)) | {3}
+    xs = (0.56, 1.02, 1.48)
+    for r in range(rows):
+        y = y0 + r * pitch
+        for s in (1, -1):
+            for x in xs:
+                o = bpy.data.objects.new(f"S{r}{s}{x}", seat.data)
+                sc.collection.objects.link(o)
+                o.location = (s * x, y, 0)
+            wz = 1.18
+            wx = s * (math.sqrt(R * R - (wz - zc) ** 2) - 0.05)
+            win = add("plane", f"Win{r}{s}", size=1, location=(wx - s * 0.008, y - 0.1, wz),
+                      rotation=(0, math.radians(90 + s * 6), 0))
+            win.scale = (0.32, 0.22, 1)
+            assign(win, night)
+            bz = add("plane", f"Bez{r}{s}", size=1, location=(wx, y - 0.1, wz),
+                     rotation=(0, math.radians(90 + s * 6), 0))
+            bz.scale = (0.42, 0.32, 1)
+            assign(bz, bezel)
+            on = (r in lit) and (s == 1 or r % 3 == 0)
+            lx = s * 1.02
+            lp = add("cylinder", f"Lamp{r}{s}", radius=0.025, depth=0.01, location=(lx, y + 0.05, 1.675), vertices=16)
+            assign(lp, lamp_on if on else lamp_off)
+            if on:
+                spot((lx, y + 0.05, 1.66), (lx * 0.9, y + 0.15, 0.4), 28, angle=26, blend=0.6,
+                     color=(1.0, 0.82, 0.58), name=f"Read{r}{s}")
+    bpy.data.objects.remove(seat)
+    for k in range(4):  # dim blue night wash along the cabin
+        area_light((0, y0 + 2 + k * 5, 2.05), (0, y0 + 2 + k * 5, 0), 12, size=1.0, color=(0.45, 0.55, 1.0),
+                   name=f"Wash{k}")
+    sc.view_settings.exposure = 0.3
+    push = float(kv.get("push", "0.3"))
+    if view == "row":
+        a, b, tgt, lens = (-0.12, y0 + 3 * pitch + 0.75, 1.55), (0.0, y0 + 3 * pitch + 0.6, 1.5), (1.4, y0 + 3 * pitch - 0.1, 0.7), 24
+    elif view == "back":
+        a, b, tgt, lens = (0.0, y0 + rows * pitch + 0.6, 1.55), (0.0, y0 + rows * pitch - 0.4, 1.5), (0.0, y0, 1.1), 24
+    else:
+        a, b, tgt, lens = (0.0, y0 - 1.4, 1.55), (0.0, y0 + 2.6, 1.5), (0.0, y0 + rows * pitch, 1.15), 24
+    cam = camera(a, tgt, lens=lens)
+    for f in range(f0, f1 + 1):
+        u = min(1.0, G_ease((f - f0) / max(1, f1 - f0)) * push / 0.3)
+        cam.location = tuple(a[i] + (b[i] - a[i]) * u for i in range(3))
+        look_at(cam, tgt)
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+
+
+def scope_texture(path, w=1024):
+    """The face of the scope: range rings, a cross, a few anonymous returns (no labels, no map)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    import random
+    img = Image.new("L", (w, w), 0)
+    d = ImageDraw.Draw(img)
+    c = w // 2
+    for k in range(1, 5):
+        r = int(c * 0.92 * k / 4)
+        d.ellipse((c - r, c - r, c + r, c + r), outline=70, width=2)
+    d.line((c, int(c * 0.08), c, w - int(c * 0.08)), fill=55, width=2)
+    d.line((int(c * 0.08), c, w - int(c * 0.08), c), fill=55, width=2)
+    for a in range(0, 360, 10):
+        x0 = c + c * 0.9 * math.cos(math.radians(a))
+        y0 = c + c * 0.9 * math.sin(math.radians(a))
+        x1 = c + c * 0.94 * math.cos(math.radians(a))
+        y1 = c + c * 0.94 * math.sin(math.radians(a))
+        d.line((x0, y0, x1, y1), fill=60, width=2)
+    rng = random.Random(911)
+    for _ in range(7):
+        rr = rng.uniform(0.2, 0.85) * c
+        aa = rng.uniform(0, 2 * math.pi)
+        x, y = c + rr * math.cos(aa), c + rr * math.sin(aa)
+        d.ellipse((x - 7, y - 5, x + 7, y + 5), fill=255)
+    for _ in range(260):  # faint clutter
+        rr = rng.uniform(0.05, 0.9) * c
+        aa = rng.uniform(0, 2 * math.pi)
+        x, y = c + rr * math.cos(aa), c + rr * math.sin(aa)
+        d.point((x, y), fill=rng.randint(30, 90))
+    img = img.filter(ImageFilter.GaussianBlur(1.6))
+    img.save(path)
+    return path
+
+
+def scene_radar(kv, f0, f1):
+    """(Case 11) An air-defence radar scope in a dark operations room: a round phosphor screen with a
+    rotating sweep lighting range rings and a few anonymous returns, set in a plain grey console with
+    unlabelled keys. No maps, no text, no people. view=push (slow push to the scope) | face (the screen
+    nearly filling the frame) | room (wide, the console glowing in the dark)."""
+    sc = bpy.context.scene
+    view = kv.get("view", "push")
+    floor(color=(0.015, 0.016, 0.018), rough=0.6)
+    consol = mat_principled("Console", (0.10, 0.11, 0.115), rough=0.55, coat=0.1)
+    bezel_m = mat_principled("ScopeBezel", (0.02, 0.02, 0.022), rough=0.35)
+    key_m = mat_principled("Keys", (0.03, 0.03, 0.032), rough=0.5, emission=(0.35, 0.55, 0.35), strength=0.04)
+    wallm = mat_principled("OpsWall", (0.03, 0.032, 0.035), rough=0.9)
+    w = add("cube", "Wall", size=1, location=(0, 1.6, 1.6))
+    w.scale = (10, 0.1, 3.2)
+    assign(w, wallm)
+    body = add("cube", "Console", size=1, location=(0, 0.35, 0.55))
+    body.scale = (1.5, 0.75, 1.1)
+    assign(body, consol)
+    bevel(body, 0.02)
+    upper = add("cube", "Upper", size=1, location=(0, 0.52, 1.35))
+    upper.scale = (1.5, 0.45, 0.85)
+    upper.rotation_euler = (math.radians(-18), 0, 0)
+    assign(upper, consol)
+    bevel(upper, 0.02)
+    shelf = add("cube", "Shelf", size=1, location=(0, -0.12, 1.08))
+    shelf.scale = (1.55, 0.42, 0.04)
+    assign(shelf, consol)
+    for i in range(14):
+        for j in range(3):
+            k = add("cube", f"Key{i}{j}", size=1, location=(-0.6 + i * 0.09, -0.24 + j * 0.08, 1.11))
+            k.scale = (0.06, 0.05, 0.02)
+            assign(k, key_m)
+    rad = 0.36
+    ring = add("cylinder", "Bezel", radius=rad + 0.04, depth=0.04, location=(0, 0.30, 1.42),
+               rotation=(math.radians(90 - 18), 0, 0), vertices=96)
+    assign(ring, bezel_m)
+    scr = add("cylinder", "Scope", radius=rad, depth=0.01, location=(0, 0.276, 1.43),
+              rotation=(math.radians(90 - 18), 0, 0), vertices=96)
+    tex = scope_texture(os.path.join(bpy.app.tempdir or "/tmp", "scope.png"))
+    m = bpy.data.materials.new("Phosphor")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    Lk = nt.links.new
+    NM = NodeMath(nt)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    Lk(tc.outputs["Object"], sep.inputs[0])
+    # angle of this point, 0..1, and the sweep's angle (animated)
+    ang = NM.op("ARCTAN2", sep.outputs["Y"], sep.outputs["X"])
+    ang01 = NM.op("DIVIDE", NM.op("ADD", ang, math.pi), 2 * math.pi)
+    sweep = nt.nodes.new("ShaderNodeValue")
+    trail = NM.op("FRACT", NM.op("SUBTRACT", sweep.outputs[0], ang01))
+    glow = NM.op("POWER", NM.op("SUBTRACT", 1.0, trail), 14.0)
+    edge = NM.op("POWER", NM.op("SUBTRACT", 1.0, trail), 240.0)
+    mapv = nt.nodes.new("ShaderNodeMapping")
+    mapv.inputs["Scale"].default_value = (1 / (2 * rad), 1 / (2 * rad), 1)
+    mapv.inputs["Location"].default_value = (0.5, 0.5, 0)
+    Lk(tc.outputs["Object"], mapv.inputs["Vector"])
+    img = nt.nodes.new("ShaderNodeTexImage")
+    img.image = bpy.data.images.load(tex)
+    img.image.colorspace_settings.name = "Non-Color"
+    img.extension = "CLIP"
+    Lk(mapv.outputs["Vector"], img.inputs["Vector"])
+    face = img.outputs["Color"]
+    lum = NM.op("ADD", NM.op("MULTIPLY", NM.op("ADD", NM.op("MULTIPLY", face, 1.0), 0.04), glow), 0.0)
+    lum = NM.op("ADD", lum, NM.op("MULTIPLY", face, 0.10))
+    lum = NM.op("ADD", lum, NM.op("MULTIPLY", edge, 0.6))
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.35, 1.0, 0.45, 1)
+    st = NM.op("MULTIPLY", lum, 6.0)
+    Lk(st, em.inputs["Strength"])
+    glass = nt.nodes.new("ShaderNodeBsdfGlossy")
+    glass.inputs["Roughness"].default_value = 0.08
+    glass.inputs["Color"].default_value = (0.04, 0.05, 0.045, 1)
+    add_ = nt.nodes.new("ShaderNodeAddShader")
+    Lk(em.outputs[0], add_.inputs[0])
+    Lk(glass.outputs[0], add_.inputs[1])
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    Lk(add_.outputs[0], out.inputs["Surface"])
+    assign(scr, m)
+    period = 4.0 * FPS  # one turn every four seconds
+    for f in range(f0, f1 + 1):
+        sweep.outputs[0].default_value = (f - f0) / period
+        sweep.outputs[0].keyframe_insert("default_value", frame=f)
+    gl = bpy.data.lights.new("ScopeGlow", "AREA")
+    gl.energy = 4
+    gl.size = 0.6
+    gl.color = (0.4, 1.0, 0.5)
+    go = bpy.data.objects.new("ScopeGlow", gl)
+    sc.collection.objects.link(go)
+    go.location = (0, 0.12, 1.45)
+    look_at(go, (0, -2, 1.2))
+    area_light((-2.2, -1.6, 3.0), (0, 0.3, 1.0), 5, size=1.5, color=(0.55, 0.62, 0.8), name="Fill")
+    area_light((1.6, 1.2, 2.8), (0, 0.3, 1.2), 8, size=0.8, color=(0.7, 0.75, 0.9), name="Rim")
+    push = float(kv.get("push", "0.3"))
+    if view == "face":
+        a, b, tgt, lens = (0.05, -0.75, 1.62), (0.02, -0.60, 1.58), (0, 0.28, 1.43), 50
+    elif view == "room":
+        a, b, tgt, lens = (-1.9, -3.2, 1.75), (-1.6, -2.8, 1.7), (0, 0.3, 1.1), 32
+    else:
+        a, b, tgt, lens = (-0.75, -1.9, 1.55), (-0.25, -1.05, 1.52), (0, 0.28, 1.38), 40
+    cam = camera(a, tgt, lens=lens)
+    for f in range(f0, f1 + 1):
+        u = min(1.0, G_ease((f - f0) / max(1, f1 - f0)) * push / 0.3)
+        cam.location = tuple(a[i] + (b[i] - a[i]) * u for i in range(3))
+        look_at(cam, tgt)
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
+
+
 def main():
     scene, out, opts, kv = args()
     f0, f1 = (int(v) for v in opts["frames"].split(":"))
@@ -2890,7 +3530,8 @@ def main():
      "room": scene_room, "park": scene_park, "dome": scene_dome, "courtroom": scene_courtroom,
      "desk": scene_desk, "ward": scene_ward, "tv": scene_tv,
      "cell": scene_cell, "tier": scene_tier, "fax": scene_fax, "fireroom": scene_fireroom,
-     "consult": scene_consult}[scene](kv, f0, f1)
+     "consult": scene_consult, "glider": scene_glider, "jets": scene_jets,
+     "cabin": scene_cabin, "radar": scene_radar}[scene](kv, f0, f1)
     os.makedirs(out, exist_ok=True)
     tag = kv.get("name", scene)
     for f in range(f0, f1 + 1, int(opts.get("step", 1))):
