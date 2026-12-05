@@ -146,10 +146,11 @@ def reveal(graphic, at, ramp=0.5):
     would otherwise sit on clean, bright footage before the graphic lands (Case 09 S06)."""
     def frame(t, dur):
         k = G.ramp(t, at, ramp)
-        if k <= 0:
-            return G.canvas()
         img = graphic(t, dur)
-        return img if k >= 1 else Image.blend(G.canvas(), img, k)
+        if k >= 1:
+            return img
+        black = Image.new(img.mode, img.size, G.BG)  # sized to the graphic, so vertical Shorts work too
+        return black if k <= 0 else Image.blend(black, img, k)
     return frame
 
 

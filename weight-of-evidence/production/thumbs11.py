@@ -31,7 +31,7 @@ def thumb_a(prod):
 
 def thumb_b(prod):
     jets = T.hero(prod, "thumb_jets", "jets", ["view=pair"])
-    return T.thumb(T2.feathered(jets, 120, 0.7), [("KILL THEM", 140, G.INK), ("TO SAVE US?", 130, G.BRASS)],
+    return T.thumb(T2.feathered(jets, 190, 0.62), [("KILL THEM", 140, G.INK), ("TO SAVE US?", 130, G.BRASS)],
                    os.path.join(prod, "thumb_b.jpg"))
 
 

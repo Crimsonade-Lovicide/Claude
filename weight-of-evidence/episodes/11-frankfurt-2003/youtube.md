@@ -29,7 +29,13 @@ real registrations, roundels or airline liveries (research §K).
 > The glider, the jets, the cabin and the radar room are reconstructions or illustrations, labelled on screen. Clips marked AI-GENERATED are illustrative places, never archival footage. German quotations are our translations unless the court's own English is cited.
 >
 > CHAPTERS
-> (generated from the final edit: weight_of_evidence_case11_chapters.txt)
+> 0:00 Frankfurt, 2003
+> 2:58 I. The order
+> 4:54 II. The law
+> 6:35 III. The ruling
+> 10:02 IV. Anyway
+> 13:05 V. The verdict
+> 16:23 Next case
 >
 > SOURCES
 > - Federal Constitutional Court (BVerfG), judgment of 15 February 2006, 1 BvR 357/05 (BVerfGE 115, 118), and press release of 15 February 2006.
