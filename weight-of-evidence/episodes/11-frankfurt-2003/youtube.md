@@ -72,3 +72,17 @@ human dignity, trolley problem, United 93, 9/11 Commission, Frankfurt 2003, Weig
 - Captions: upload `weight_of_evidence_case11.srt`.
 - Playlist: Cases. End screen: the two slots on the end card, with Case 10 in one of them.
 - Category: Education.
+
+## Short
+
+**Title:** Germany Let Its Air Force Shoot Down Hijacked Planes. Then Its Court Said No. #shorts
+
+**Description:**
+
+> In January 2003, a man took a motor glider at gunpoint and circled Frankfurt's banking towers, threatening to crash into the European Central Bank. Two air force jets flew alongside; he landed after more than two hours and no one was hurt. Two years later, Germany gave its defence minister the power to have a hijacked plane shot down, passengers and all. In 2006 its Federal Constitutional Court struck that power down. Should a state kill innocent people to save more? The full case and our three verdicts are in Case 11 on the channel.
+>
+> The man who took the glider is not named or shown; a court later found he was mentally ill and not responsible. The glider, the jets and the cabin are reconstructions, labelled on screen; clips marked AI-GENERATED are illustrative places, never archival footage. No footage or images of 9/11 are shown.
+>
+> #WeightOfEvidence #Frankfurt #Constitution
+
+**Tags:** Weight of Evidence, shoot down hijacked plane, Aviation Security Act, Federal Constitutional Court, human dignity
